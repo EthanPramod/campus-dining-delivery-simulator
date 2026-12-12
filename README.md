@@ -52,7 +52,6 @@ Because UMass Dining doesn't list per-item prices on these pages, `estimate_pric
 - `app.py` - Flask web app and Vercel entry point.
 - `dining_delivery.py` - menu reader, command-line app, and order calculations.
 - `requirements.txt` - Flask dependency.
-- `project_explanation.pdf` - short project write-up.
 
 ## Ideas for later
 
