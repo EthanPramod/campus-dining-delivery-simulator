@@ -4,14 +4,11 @@ from urllib.error import URLError
 
 from dining_delivery import (
     DISTANCES,
-    DRIVERS,
     OFFICIAL_MENUS,
     DeliveryOrder,
-    assign_wait_time,
     get_official_menu,
     get_wait_range,
 )
-import random
 
 app = Flask(__name__)
 
@@ -81,7 +78,7 @@ PAGE = r"""<!doctype html>
   <section class="card">
     <div class="row"><div><h2>{{location}} menu</h2><p class="muted">Menu refreshed from UMass Dining for this request. Dishes are grouped by meal and station.</p></div>
       <span class="muted">Estimated wait: {{wait_low}}–{{wait_high}} minutes</span></div>
-    <form method="post" action="/order">
+    <form method="post" action="/order#receipt">
       <input type="hidden" name="location" value="{{location}}"><input type="hidden" name="residence" value="{{residence}}">
       <div class="menu-grid">
       {% for section, dishes in menu.items() %}
@@ -103,7 +100,7 @@ PAGE = r"""<!doctype html>
   </section>
   {% endif %}
 
-  {% if receipt %}<section class="card"><h2>Simulated receipt</h2><pre>{{receipt}}</pre><p><strong>Estimated total: ${{'%.2f'|format(total)}}</strong> · No order was sent.</p></section>{% endif %}
+  {% if receipt %}<section class="card" id="receipt"><h2>Simulated receipt</h2><pre>{{receipt}}</pre><p><strong>Estimated total: ${{'%.2f'|format(total)}}</strong> · No order was sent.</p></section>{% endif %}
   <footer>Estimates are for demonstration only. Confirm menu items, ingredients, dietary needs, and prices with UMass Dining. Dietary badges appear only when listed in the menu page.</footer>
 </main>
 </body></html>"""
@@ -186,8 +183,7 @@ def place_order():
     for dish, price in selected:
         order.add_item(dish, price)
     order.tip_percent = tip
-    order.wait_minutes = assign_wait_time(distance)
-    order.driver = random.choice(DRIVERS)
+    order.dispatch()
     return render_page(location, residence, menu=menu,
                        receipt=order.receipt_text(), total=order.get_total())
 

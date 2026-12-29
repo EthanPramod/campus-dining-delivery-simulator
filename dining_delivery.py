@@ -51,9 +51,14 @@ class MenuParser(HTMLParser):
         self.station = "Other"
         self.current_name = ""
         self.labels = set()
+        # Link text on the page that is not a dish. "Closed" shows up when a
+        # dining commons is closed (for example over winter break).
         self.skip_names = {"Breakfast", "Brunch", "Lunch", "Dinner",
                            "Grab n' Go", "Grab 'N Go", "Late Night",
-                           "See Today's Menu", "See Upcoming Specials"}
+                           "See Today's Menu", "See Upcoming Specials",
+                           "Closed", "Nutrition Facts"}
+        # Headings that are not stations, like the nutrition label pop-up.
+        self.skip_headings = {"Nutrition Facts"}
 
     def handle_starttag(self, tag, attrs):
         if tag in {"h1", "h2", "h3", "h4"}:
@@ -83,7 +88,7 @@ class MenuParser(HTMLParser):
                              "Grab n' Go", "Grab 'N Go", "Late Night"}:
                     self.meal = title
                     self.station = "Other"
-                else:
+                elif title not in self.skip_headings:
                     self.station = title
             self.heading_tag = None
         if tag == "a" and self.in_link:
@@ -118,7 +123,8 @@ def get_official_menu(location):
     parser = MenuParser()
     parser.feed(page)
     if not parser.items:
-        raise ValueError("No dishes were found on the official menu page.")
+        raise ValueError("No dishes are listed on the official menu right now. "
+                         "The dining commons may be closed.")
     menu = {}
     for meal, station, name, labels in parser.items:
         section = f"{meal} - {station}"
@@ -322,7 +328,7 @@ def place_order():
 
     try:
         menu = get_official_menu(location)
-    except (URLError, TimeoutError, ValueError) as error:
+    except (URLError, TimeoutError, OSError, ValueError) as error:
         print(f"Couldn't load today's official menu: {error}")
         print("Please try again later or check the UMass Dining website.")
         return
@@ -361,7 +367,7 @@ def browse_menus():
     location = choose_from_list("Choose a dining commons:", list(OFFICIAL_MENUS.keys()))
     try:
         menu = get_official_menu(location)
-    except (URLError, TimeoutError, ValueError) as error:
+    except (URLError, TimeoutError, OSError, ValueError) as error:
         print(f"Couldn't load today's official menu: {error}")
         print("Please try again later or check the UMass Dining website.")
         return
